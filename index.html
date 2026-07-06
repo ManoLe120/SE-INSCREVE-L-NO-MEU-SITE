@@ -1,17 +1,31 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <title>Server Control Panel</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <title>Controle Minecraft</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    button { margin: 10px; padding: 10px 20px; font-size: 16px; }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Server Control Panel</h1>
-        <button id="shutdownButton">Shutdown Server</button>
-        <button id="restartButton">Restart Server</button>
-        <pre id="output"></pre>
-    </div>
-    <script src="script.js"></script>
+  <h1>Controle Minecraft Remoto</h1>
+  <button onclick="sendCommand('/give @p diamond')">Dê diamante</button>
+  <button onclick="sendCommand('/tp @p 0 64 0')">Teleporte ao centro</button>
+
+  <script>
+    async function sendCommand(command) {
+      try {
+        const response = await fetch('http://seu-ip-privado:3000/api/command', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ command })
+        });
+        alert(await response.text());
+      } catch (e) {
+        alert("Erro ao enviar comando.");
+      }
+    }
+  </script>
 </body>
 </html>
