@@ -16,7 +16,7 @@
   <script>
     async function sendCommand(command) {
       try {
-        const response = await fetch('http://seu-ip-privado:3000/api/command', {
+        const response = await fetch('http://45.174.239.96:3000/api/command', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ command })
