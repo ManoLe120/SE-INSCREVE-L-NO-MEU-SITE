@@ -1,31 +1,517 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <title>Controle Minecraft</title>
-  <style>
-    body { font-family: sans-serif; padding: 20px; }
-    button { margin: 10px; padding: 10px 20px; font-size: 16px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel do Servidor</title>
+<style>
+  :root {
+    --bg: #15130f;
+    --panel: #1f1c16;
+    --panel-raised: #29251d;
+    --border: #3a3327;
+    --text: #ece6d6;
+    --text-dim: #a89e88;
+    --ember: #e08a3c;
+    --ember-dim: #7a4d24;
+    --redstone: #c73a3a;
+    --lime: #8db24a;
+    --mono: 'JetBrains Mono', 'Consolas', monospace;
+    --sans: 'Inter', -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 32px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 32px);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  .wrap { max-width: 980px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title-block { display: flex; align-items: center; gap: 14px; }
+
+  .furnace {
+    width: 44px; height: 44px;
+    border-radius: 6px;
+    background: linear-gradient(155deg, var(--panel-raised), var(--panel));
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .furnace::after {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    background: var(--ember);
+    border-radius: 2px;
+    box-shadow: 0 0 14px 4px var(--ember);
+    animation: flicker 2.4s ease-in-out infinite;
+  }
+  @keyframes flicker {
+    0%, 100% { opacity: 0.85; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.12); }
+  }
+
+  h1 { font-size: 20px; margin: 0; letter-spacing: 0.2px; }
+  .sub { font-size: 12.5px; color: var(--text-dim); margin-top: 2px; }
+
+  .status-pill {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--redstone);
+    transition: background 0.3s;
+  }
+  .dot.online {
+    background: var(--lime);
+    box-shadow: 0 0 8px 2px rgba(141,178,74,0.6);
+  }
+
+  .config {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .config.open { display: block; }
+  .config label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 5px; }
+  .config .row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .config .field { flex: 1; min-width: 220px; }
+  .toggle-config {
+    background: none; border: 1px solid var(--border); color: var(--text-dim);
+    border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: var(--sans);
+  }
+  .toggle-config:hover { color: var(--text); border-color: var(--ember-dim); }
+
+  input[type=text], input[type=password] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 11px;
+    border-radius: 7px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  input:focus { outline: none; border-color: var(--ember-dim); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-dim);
+    margin: 0 0 14px;
+    font-weight: 600;
+  }
+
+  .stat-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.04); font-size: 14px; }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .v { font-family: var(--mono); color: var(--text); }
+
+  .players { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .player-chip {
+    background: var(--panel-raised);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 12.5px;
+    font-family: var(--mono);
+  }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  button.action {
+    flex: 1;
+    min-width: 100px;
+    padding: 11px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-raised);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.08s, border-color 0.15s;
+  }
+  button.action:hover { border-color: var(--ember-dim); }
+  button.action:active { transform: scale(0.97); }
+  button.start { color: var(--lime); }
+  button.stop { color: var(--redstone); }
+  button.restart { color: var(--ember); }
+  button.action:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .console {
+    background: #0d0b08;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    height: 300px;
+    overflow-y: auto;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: #cfe8c0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .cmd-bar { display: flex; gap: 8px; margin-top: 12px; }
+  .cmd-bar input {
+    font-size: 13px;
+  }
+  .cmd-bar button {
+    background: var(--ember-dim);
+    border: none;
+    color: var(--text);
+    padding: 0 18px;
+    border-radius: 7px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+
+  .quick-cmds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .quick-cmds button {
+    background: var(--panel-raised);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 6px 11px;
+    font-size: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: var(--mono);
+  }
+  .quick-cmds button:hover { color: var(--text); border-color: var(--ember-dim); }
+
+  .bar-track {
+    background: var(--bg);
+    border-radius: 100px;
+    height: 8px;
+    overflow: hidden;
+    margin-top: 6px;
+    border: 1px solid var(--border);
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--lime), var(--ember));
+    transition: width 0.4s ease;
+  }
+
+  .msg {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    margin-top: 10px;
+    font-family: var(--mono);
+    min-height: 16px;
+  }
+
+  footer { text-align: center; color: var(--text-dim); font-size: 12px; margin-top: 40px; }
+</style>
 </head>
 <body>
-  <h1>Controle Minecraft Remoto</h1>
-  <button onclick="sendCommand('/give @p diamond')">Dê diamante</button>
-  <button onclick="sendCommand('/tp @p 0 64 0')">Teleporte ao centro</button>
+<div class="wrap">
 
-  <script>
-    async function sendCommand(command) {
-      try {
-        const response = await fetch('https://manole120.github.io/SE-INSCREVE-L-NO-MEU-SITE', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ command })
-        });
-        alert(await response.text());
-      } catch (e) {
-        alert("Erro ao enviar comando.");
-      }
+  <header>
+    <div class="title-block">
+      <div class="furnace"></div>
+      <div>
+        <h1>Painel do Servidor</h1>
+        <div class="sub">Controle e monitoramento do Minecraft</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="status-pill"><span class="dot" id="statusDot"></span><span id="statusText">verificando...</span></div>
+      <button class="toggle-config" onclick="toggleConfig()">Configurar conexão</button>
+    </div>
+  </header>
+
+  <div class="config" id="configBox">
+    <div class="row">
+      <div class="field">
+        <label>URL do backend (link do ngrok)</label>
+        <input type="text" id="backendUrl" placeholder="https://xxxx-xx-xx.ngrok-free.app">
+      </div>
+      <div class="field">
+        <label>Senha do painel</label>
+        <input type="password" id="panelPassword" placeholder="senha definida em PANEL_PASSWORD">
+      </div>
+    </div>
+    <button class="toggle-config" onclick="saveConfig()">Salvar</button>
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <h2>Status</h2>
+      <div class="stat-row"><span>Jogadores online</span><span class="v" id="playerCount">–</span></div>
+      <div class="players" id="playersList"></div>
+
+      <div class="btn-row">
+        <button class="action start" onclick="doAction('start')">▶ Ligar</button>
+        <button class="action restart" onclick="doAction('restart')">↻ Reiniciar</button>
+        <button class="action stop" onclick="doAction('stop')">■ Desligar</button>
+      </div>
+      <div class="msg" id="actionMsg"></div>
+
+      <h2 style="margin-top:22px;">Comandos rápidos</h2>
+      <div class="quick-cmds">
+        <button onclick="quickCmd('save-all')">save-all</button>
+        <button onclick="quickCmd('weather clear')">clima limpo</button>
+        <button onclick="quickCmd('time set day')">virar dia</button>
+        <button onclick="quickCmd('difficulty easy')">dif. fácil</button>
+        <button onclick="quickCmd('difficulty hard')">dif. difícil</button>
+        <button onclick="quickCmd('whitelist on')">whitelist on</button>
+        <button onclick="quickCmd('whitelist off')">whitelist off</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Uso de recursos (PC)</h2>
+      <div class="stat-row"><span>RAM usada</span><span class="v" id="ramText">–</span></div>
+      <div class="bar-track"><div class="bar-fill" id="ramBar" style="width:0%"></div></div>
+      <div class="stat-row" style="margin-top:14px;"><span>CPU do processo (Minecraft)</span><span class="v" id="cpuText">–</span></div>
+      <div class="bar-track"><div class="bar-fill" id="cpuBar" style="width:0%"></div></div>
+    </div>
+
+    <div class="card">
+      <h2>RAM do servidor (Java)</h2>
+      <div class="row" style="display:flex; gap:12px;">
+        <div class="field" style="flex:1;">
+          <label style="display:block; font-size:12px; color:var(--text-dim); margin-bottom:5px;">Mínima (MB)</label>
+          <input type="text" id="ramMin" placeholder="2048">
+        </div>
+        <div class="field" style="flex:1;">
+          <label style="display:block; font-size:12px; color:var(--text-dim); margin-bottom:5px;">Máxima (MB)</label>
+          <input type="text" id="ramMax" placeholder="4096">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="action" onclick="saveRam()">Salvar RAM</button>
+      </div>
+      <div class="msg" id="ramMsg">A alteração só vale no próximo Ligar/Reiniciar.</div>
+    </div>
+
+  </div>
+
+  <div class="card" style="margin-top:18px;">
+    <h2>Console</h2>
+    <div class="console" id="consoleBox">Aguardando conexão com o backend...</div>
+    <div class="cmd-bar">
+      <input type="text" id="cmdInput" placeholder="Digite um comando (ex: say Olá jogadores)" onkeydown="if(event.key==='Enter') sendCommand()">
+      <button onclick="sendCommand()">Enviar</button>
+    </div>
+  </div>
+
+  <footer>Painel próprio · backend rodando localmente via ngrok</footer>
+</div>
+
+<script>
+let backendUrl = localStorage.getItem('backendUrl') || '';
+let panelPassword = localStorage.getItem('panelPassword') || '';
+
+document.getElementById('backendUrl').value = backendUrl;
+document.getElementById('panelPassword').value = panelPassword;
+if (!backendUrl) document.getElementById('configBox').classList.add('open');
+
+function toggleConfig() {
+  document.getElementById('configBox').classList.toggle('open');
+}
+
+function saveConfig() {
+  backendUrl = document.getElementById('backendUrl').value.trim().replace(/\/$/, '');
+  panelPassword = document.getElementById('panelPassword').value;
+  localStorage.setItem('backendUrl', backendUrl);
+  localStorage.setItem('panelPassword', panelPassword);
+  document.getElementById('configBox').classList.remove('open');
+  refreshAll();
+}
+
+async function api(path, options = {}) {
+  if (!backendUrl) throw new Error('Configure a URL do backend primeiro.');
+  const res = await fetch(backendUrl + path, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-panel-password': panelPassword,
+      ...(options.headers || {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Erro na requisição');
+  return data;
+}
+
+async function refreshStatus() {
+  try {
+    const data = await api('/api/status');
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    if (data.online) {
+      dot.classList.add('online');
+      text.textContent = 'online';
+    } else {
+      dot.classList.remove('online');
+      text.textContent = 'offline';
     }
-  </script>
+    document.getElementById('playerCount').textContent = data.online ? `${data.playerCount} / ${data.maxPlayers}` : '–';
+    const list = document.getElementById('playersList');
+    list.innerHTML = '';
+    (data.players || []).forEach(p => {
+      const chip = document.createElement('span');
+      chip.className = 'player-chip';
+      chip.textContent = p;
+      list.appendChild(chip);
+    });
+  } catch (err) {
+    document.getElementById('statusText').textContent = 'sem conexão';
+    document.getElementById('statusDot').classList.remove('online');
+  }
+}
+
+async function refreshSystem() {
+  try {
+    const data = await api('/api/system');
+    const usedMB = data.totalMemMB - data.freeMemMB;
+    const pct = Math.round((usedMB / data.totalMemMB) * 100);
+    document.getElementById('ramText').textContent = `${usedMB} MB / ${data.totalMemMB} MB`;
+    document.getElementById('ramBar').style.width = pct + '%';
+
+    if (data.minecraftProcess) {
+      document.getElementById('cpuText').textContent = `${data.minecraftProcess.cpuPercent.toFixed(1)}% · ${data.minecraftProcess.memoryMB} MB`;
+      document.getElementById('cpuBar').style.width = Math.min(data.minecraftProcess.cpuPercent, 100) + '%';
+    } else {
+      document.getElementById('cpuText').textContent = 'processo não iniciado por este painel';
+      document.getElementById('cpuBar').style.width = '0%';
+    }
+  } catch (err) { /* silencioso */ }
+}
+
+async function refreshConsole() {
+  try {
+    const data = await api('/api/console?lines=150');
+    const box = document.getElementById('consoleBox');
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    box.textContent = data.log;
+    if (atBottom) box.scrollTop = box.scrollHeight;
+  } catch (err) {
+    document.getElementById('consoleBox').textContent = 'Não foi possível carregar o console: ' + err.message;
+  }
+}
+
+async function doAction(action) {
+  const msg = document.getElementById('actionMsg');
+  if (action === 'stop' && !confirm('Tem certeza que deseja desligar o servidor?')) return;
+  if (action === 'restart' && !confirm('Reiniciar o servidor agora?')) return;
+  msg.textContent = 'Enviando...';
+  try {
+    const data = await api('/api/' + action, { method: 'POST' });
+    msg.textContent = data.message || 'Feito.';
+    setTimeout(refreshStatus, 3000);
+  } catch (err) {
+    msg.textContent = 'Erro: ' + err.message;
+  }
+}
+
+async function quickCmd(cmd) {
+  try {
+    await api('/api/command', { method: 'POST', body: JSON.stringify({ command: cmd }) });
+    refreshConsole();
+  } catch (err) {
+    alert('Erro: ' + err.message);
+  }
+}
+
+async function sendCommand() {
+  const input = document.getElementById('cmdInput');
+  const cmd = input.value.trim();
+  if (!cmd) return;
+  input.value = '';
+  try {
+    await api('/api/command', { method: 'POST', body: JSON.stringify({ command: cmd }) });
+    setTimeout(refreshConsole, 800);
+  } catch (err) {
+    alert('Erro: ' + err.message);
+  }
+}
+
+async function loadRamConfig() {
+  try {
+    const data = await api('/api/ram');
+    document.getElementById('ramMin').value = data.minRamMB;
+    document.getElementById('ramMax').value = data.maxRamMB;
+    document.getElementById('ramMsg').textContent = `PC tem ${data.totalSystemRamMB} MB de RAM no total. A alteração só vale no próximo Ligar/Reiniciar.`;
+  } catch (err) { /* silencioso, provavelmente sem conexão ainda */ }
+}
+
+async function saveRam() {
+  const min = document.getElementById('ramMin').value.trim();
+  const max = document.getElementById('ramMax').value.trim();
+  const msg = document.getElementById('ramMsg');
+  msg.textContent = 'Salvando...';
+  try {
+    const data = await api('/api/ram', {
+      method: 'POST',
+      body: JSON.stringify({ minRamMB: parseInt(min, 10), maxRamMB: parseInt(max, 10) }),
+    });
+    msg.textContent = data.message;
+  } catch (err) {
+    msg.textContent = 'Erro: ' + err.message;
+  }
+}
+
+function refreshAll() {
+  refreshStatus();
+  refreshSystem();
+  refreshConsole();
+  loadRamConfig();
+}
+
+refreshAll();
+setInterval(refreshStatus, 5000);
+setInterval(refreshSystem, 6000);
+setInterval(refreshConsole, 5000);
+</script>
 </body>
 </html>
