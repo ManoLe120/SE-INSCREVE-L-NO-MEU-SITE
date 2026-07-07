@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Controle Minecraft</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    button { margin: 10px; padding: 10px 20px; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <h1>Controle Minecraft Remoto</h1>
+  <button onclick="sendCommand('/give @p diamond')">Dê diamante</button>
+  <button onclick="sendCommand('/tp @p 0 64 0')">Teleporte ao centro</button>
+
+  <script>
+    async function sendCommand(command) {
+      try {
+        const response = await fetch('https://manole120.github.io/SE-INSCREVE-L-NO-MEU-SITE', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ command })
+        });
+        alert(await response.text());
+      } catch (e) {
+        alert("Erro ao enviar comando.");
+      }
+    }
+  </script>
+</body>
+</html>
