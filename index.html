@@ -375,6 +375,7 @@ async function api(path, options = {}) {
     headers: {
       'Content-Type': 'application/json',
       'x-panel-password': panelPassword,
+      'ngrok-skip-browser-warning': 'true',
       ...(options.headers || {}),
     },
   });
